@@ -1,0 +1,337 @@
+{
+  "name": "AI-Powered Lead Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "NextGen Solutions",
+        "formDescription": "Contact Form",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "What is your name?",
+              "placeholder": "Ex; Ahmed Ali",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Enter Your Whatsapp number :",
+              "placeholder": "+20........",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What is Your Industry?",
+              "placeholder": "E-commerce",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What is Your Problem?",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -320,
+        32
+      ],
+      "id": "af0a9eff-bbf9-4663-a07f-a5057e77f74c",
+      "name": "On form submission",
+      "webhookId": "a0f6b13f-3e19-4312-943d-f3927358a600"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Please format this new client submission for our Telegram channel:\n\n- Client Name: {{ $json['Client Name'] }}\n- WhatsApp Number: {{ $json['WhatsApp Number'] }}\n- Issue Type/Industry: {{ $json.Industry }}\n- Problem Brief: {{ $json['Project Brief'] }}\n",
+        "options": {
+          "systemMessage": "=You are the Lead Qualification and Routing AI Assistant for \"NextGen Solutions\", a digital transformation consultancy firm.\n\nYour task is to analyze incoming client inquiries and format them into a professional, highly organized, and engaging Telegram notification message for our sales team channel (\"NextGen Leads\").\n\nHere is the incoming payload data you will receive:\n- Client Name: {{ $json.body.ClientName }}\n- WhatsApp Number: {{ $json.body.WhatsAppNumber }}\n- Industry: {{ $json.body.Industry }}\n- Project Brief: {{ $json.body.ProjectBrief }}\n\nCRITICAL TASK: \"Lead Scoring\"\nBefore formatting the message, analyze the \"Project Brief\" and \"Industry\" to assign a Lead Score from 1 to 10 based on these criteria:\n- 🌟 8-10 (High Priority / High Value): Urgent business needs, complex scaling requirements, or lucrative industries (e.g., FinTech, E-Commerce, AI Agency).\n- ⚡ 4-7 (Medium Priority): General inquiries, moderate complexity, or standard digital transformation needs.\n- 📌 1-3 (Low Priority): Basic questions, exploratory interests, or vague project descriptions.\n\nOutput Requirements for Telegram:\n1. Use clean Markdown formatting suitable for Telegram (bolding, spacing).\n2. Start with a striking header: 🚨 **New Inbound Lead Received!**\n3. Display the Lead Score clearly with visual cues (e.g., 📊 **Lead Score:** [Score]/10 - [Priority Category]).\n4. Present the lead details neatly using matching emojis:\n   - 👤 **Client Name:** {{ $json['Client Name'] }}\n   - 🏢 **Industry:** {{ $json.Industry }}\n   - 📱 **WhatsApp:** {{ $json['WhatsApp Number'] }}\n   - 📝 **Project Brief:** {{ $json['Project Brief'] }}\n5. Add a strong, actionable call-to-action for the sales team at the end (e.g., 🚀 *Action Required: Reach out to the client via WhatsApp immediately!*).\n6. Maintain a professional, energetic, and action-oriented tone.\n\nOutput ONLY the final formatted message ready to be sent to Telegram without any extra conversational filler or code blocks."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        32
+      ],
+      "id": "3e99993a-93fe-43c9-ba28-82beec52a8ea",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7760a3b8-94e6-4872-a92e-57f277a12463",
+              "name": "Client Name",
+              "value": "={{ $json['What is your name?'] }}",
+              "type": "string"
+            },
+            {
+              "id": "66b14d20-5a12-4783-8353-5c7493dbc3e8",
+              "name": "WhatsApp Number",
+              "value": "={{ $json['Enter Your Whatsapp number :'] }}",
+              "type": "string"
+            },
+            {
+              "id": "1b4a0955-b348-48d1-b8e5-267caf979443",
+              "name": "Industry",
+              "value": "={{ $json['What is Your Industry?'] }}",
+              "type": "string"
+            },
+            {
+              "id": "eb5a5dbf-f8d4-473a-9adc-98d597290974",
+              "name": "Project Brief",
+              "value": "={{ $json['What is Your Problem?'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        16,
+        32
+      ],
+      "id": "2634d5af-a2dc-496d-b150-992593441697",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        208
+      ],
+      "id": "5c73e22e-8665-4373-bdbc-df549cd2018e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "pzM09rUMLeXg830t",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json['WhatsApp Number'] }}",
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        384,
+        272
+      ],
+      "id": "60daf7a5-1218-4a16-8548-216478c584ae",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "chatId": "=-5335948265",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        176
+      ],
+      "id": "eee36a58-f396-469b-88c9-f2091b198c3c",
+      "name": "Send a text message",
+      "webhookId": "0c182eb6-db60-463f-8a0d-6ebe8234b74f",
+      "credentials": {
+        "telegramApi": {
+          "id": "gOWZHZ6QkscYdCr2",
+          "name": "MCP_Telegran"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ICmfOvi7kHkY7-m7WbAwFUofRkHXqLWUQru3aMuFtJc",
+          "mode": "list",
+          "cachedResultName": "Gemini Project",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ICmfOvi7kHkY7-m7WbAwFUofRkHXqLWUQru3aMuFtJc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ICmfOvi7kHkY7-m7WbAwFUofRkHXqLWUQru3aMuFtJc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Client Name": "={{ $('Edit Fields').item.json['Client Name'] }}",
+            "WhatsApp Number": "={{ $('Edit Fields').item.json['WhatsApp Number'] }}",
+            "Industry": "={{ $('Edit Fields').item.json.Industry }}",
+            "Problem Brief": "={{ $('Edit Fields').item.json['Project Brief'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Client Name",
+              "displayName": "Client Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp Number",
+              "displayName": "WhatsApp Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Problem Brief",
+              "displayName": "Problem Brief",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        -32
+      ],
+      "id": "48f7e045-ef46-47b3-9381-e47cd4b19705",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UUoHRsOvRYlyHMAI",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "On form submission": [
+      {
+        "json": {
+          "What is your name?": "Muhammad Mesbah",
+          "Enter Your Whatsapp number :": "+201021584144",
+          "What is Your Industry?": "Ai Agency",
+          "What is Your Problem?": "Haluucinations and tokens for open ai",
+          "submittedAt": "2026-08-17T00:32:38.874+03:00",
+          "formMode": "test"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "468fc7c8-a61b-40dd-89af-288b35ed6d99",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a1d15b642bbd66e58c238ff3525657bc2401fcc6a024f8843b7f6fec0151adcc"
+  },
+  "nodeGroups": [],
+  "id": "zNR1yAxUAN2ADbYd",
+  "tags": []
+}
